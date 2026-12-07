@@ -1,0 +1,16 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: [qdrant_data:/qdrant/storage]
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    ports: ["8000:8000"]
+    volumes: [app_data:/data]
+    depends_on: [qdrant]
+volumes:
+  qdrant_data:
+  app_data:

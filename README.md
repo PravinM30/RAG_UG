@@ -1,0 +1,85 @@
+# Multimodal RAG: chat with heavy PDFs (text, tables, images)
+
+Upload large PDFs (and DOCX, PPTX, XLSX, CSV, TXT/MD, images) and ask questions about them.
+Answers cite the exact page, table or figure they came from.
+
+## Architecture
+
+```
+Upload ─▶ Parse ─────────────▶ Caption images ─▶ Chunk ──────────▶ Embed ─▶ Qdrant
+          PyMuPDF: text,        Claude vision      element-aware      FastEmbed
+          tables→markdown,      (charts, diagrams, text windows,      (local, free)
+          images, scanned       scanned pages)     1 chunk per table
+          pages→PNG                                or figure
+                                                                        │
+Question ─▶ Retrieve (hybrid + rerank) ─▶ Claude (streamed, with citations) ─▶ UI
+```
+
+| Layer | Choice | Why |
+|---|---|---|
+| Backend | FastAPI (Python) | Best PDF/ML ecosystem, async background ingestion |
+| PDF parsing | PyMuPDF | Fast on 500+ page PDFs, built-in table detection, image extraction |
+| Image understanding | Claude (`claude-opus-5-5`) vision | Turns charts, diagrams and scanned pages into searchable text |
+| Embeddings | FastEmbed `bge-small-en-v1.5` | Runs on CPU, no API key or per-token cost |
+| Vector DB | Qdrant (embedded locally, Qdrant Cloud free tier in prod) | Filters by document, hybrid search later |
+| Answers | Claude `claude-opus-5-5` | Long context, strong at tables and citations |
+| Frontend | Next.js + Tailwind | Vercel-native, streaming UI |
+| Hosting | Vercel (frontend) + Render or Railway (backend, Docker) + Qdrant Cloud | Free or cheap tiers, all deploy from GitHub |
+
+## Roadmap
+
+1. **Scaffold + ingestion pipeline** ✅
+2. **Retrieval + chat API** ✅ hybrid search (dense + BM25 with RRF fusion), `/api/chat` streaming Claude answers with native citations, retrieved charts sent to Claude as real images, follow-up questions
+3. **Frontend**: upload with progress, chat, citation previews with the source image or table
+4. **Deploy**: Docker image on Render/Railway, Qdrant Cloud, Vercel, demo docs preloaded, rate limiting
+5. **Polish for the portfolio**: eval set with answer accuracy numbers, architecture diagram, demo video
+
+## Run the backend locally
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env            # add ANTHROPIC_API_KEY (or run `ant auth login`)
+uvicorn app.main:app --reload   # http://localhost:8000/docs
+```
+
+Without Claude credentials everything still works; images are indexed with their surrounding
+text instead of a caption. Or with Docker: `docker compose up --build`.
+
+### Try it
+
+```bash
+python scripts/make_sample_pdf.py sample.pdf
+curl -F "files=@sample.pdf" localhost:8000/api/documents          # → {"documents":[{"id":"..."}]}
+curl localhost:8000/api/documents/<id>                            # status: parsing → captioning → embedding → ready
+curl "localhost:8000/api/documents/<id>/chunks?type=table"
+curl "localhost:8000/api/search?q=which+region+grew+fastest"
+curl -N localhost:8000/api/chat -H "content-type: application/json" \
+     -d '{"question":"Which region grew fastest, and what does the chart show?"}'
+```
+
+### Tests
+
+```bash
+pytest -q                       # offline: stub embedder, fake Claude stream
+REAL_EMBEDDINGS=1 pytest -q     # with the real FastEmbed model
+```
+
+## API
+
+| Method | Path | |
+|---|---|---|
+| POST | `/api/documents` | Upload one or more files (multipart `files`), ingestion runs in background |
+| GET | `/api/documents` | List documents with status and stats |
+| GET | `/api/documents/{id}` | Status: `queued → parsing → captioning → embedding → ready / failed` |
+| GET | `/api/documents/{id}/chunks?type=text\|table\|image` | Inspect extracted chunks |
+| DELETE | `/api/documents/{id}` | Remove the document, its vectors and images |
+| GET | `/api/search?q=&mode=hybrid\|dense\|keyword` | Raw retrieval (debug, demo hybrid vs dense) |
+| POST | `/api/chat` | `{question, history?, doc_ids?, k?}` → SSE stream: `sources`, `text`, `citation`, `done` / `error` |
+| GET | `/assets/{doc}/{file}` | Extracted images, used for figure citations |
+
+## Notes
+
+- PyMuPDF is AGPL-licensed, fine for an open-source portfolio project. For closed-source use, swap in `pypdfium2` + `pdfplumber`.
+- Captioning cost scales with image count. Set `CAPTION_MODEL=claude-haiku-5-5` for a much cheaper bulk captioner, or `CAPTION_IMAGES=false` to skip it.
