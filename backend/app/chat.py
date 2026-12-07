@@ -1,5 +1,7 @@
-"""Retrieval-augmented chat: retrieve chunks, hand them to Claude as `search_result`
-blocks (so Claude returns native citations), stream text + citations back as SSE."""
+"""Retrieval-augmented chat: retrieve chunks, then stream an answer with citations as SSE.
+
+Providers: DeepInfra (open models, inline [n] citations, see app/deepinfra.py) or Claude
+(chunks sent as `search_result` blocks for native citations, figures sent as images)."""
 import base64
 import json
 import logging
@@ -9,6 +11,7 @@ from pathlib import Path
 import anthropic
 from pydantic import BaseModel, Field
 
+from app import deepinfra
 from app.config import get_settings
 from app.ingestion.captioner import MEDIA_TYPES
 from app.store.vectorstore import get_store
@@ -37,6 +40,7 @@ class ChatRequest(BaseModel):
     history: list[Turn] = Field(default_factory=list, max_length=20)
     doc_ids: list[str] | None = None
     k: int | None = Field(default=None, ge=1, le=20)
+    provider: str | None = Field(default=None, pattern="^(deepinfra|claude)$")   # override LLM_PROVIDER
 
 
 def retrieval_query(req: ChatRequest) -> str:
@@ -108,6 +112,13 @@ async def stream_answer(req: ChatRequest) -> AsyncIterator[str]:
         yield _sse("done", {"stop_reason": "no_results"})
         return
 
+    provider = (req.provider or s.llm_provider).lower()
+    if provider == "deepinfra":
+        history = [{"role": t.role, "content": t.content} for t in req.history]
+        async for ev in deepinfra.stream(req.question, history, hits, _sse):
+            yield ev
+        return
+
     try:
         client = get_client()
         async with client.beta.messages.stream(
@@ -131,7 +142,7 @@ async def stream_answer(req: ChatRequest) -> AsyncIterator[str]:
             final = await stream.get_final_message()
         if final.stop_reason == "refusal":
             yield _sse("text", {"text": "\n\nSorry, I can't help with that request."})
-        yield _sse("done", {"stop_reason": final.stop_reason, "model": final.model,
+        yield _sse("done", {"stop_reason": final.stop_reason, "model": final.model, "provider": "claude",
                             "usage": {"input_tokens": final.usage.input_tokens,
                                       "output_tokens": final.usage.output_tokens}})
     except anthropic.AuthenticationError:

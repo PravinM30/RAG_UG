@@ -12,7 +12,7 @@ Upload ─▶ Parse ─────────────▶ Caption images �
           images, scanned       scanned pages)     1 chunk per table
           pages→PNG                                or figure
                                                                         │
-Question ─▶ Retrieve (hybrid + rerank) ─▶ Claude (streamed, with citations) ─▶ UI
+Question ─▶ Retrieve (hybrid) ─▶ DeepInfra or Claude (streamed, with citations) ─▶ UI
 ```
 
 | Layer | Choice | Why |
@@ -22,7 +22,7 @@ Question ─▶ Retrieve (hybrid + rerank) ─▶ Claude (streamed, with citatio
 | Image understanding | Claude (`claude-opus-5-5`) vision | Turns charts, diagrams and scanned pages into searchable text |
 | Embeddings | FastEmbed `bge-small-en-v1.5` | Runs on CPU, no API key or per-token cost |
 | Vector DB | Qdrant (embedded locally, Qdrant Cloud free tier in prod) | Filters by document, hybrid search later |
-| Answers | Claude `claude-opus-5-5` | Long context, strong at tables and citations |
+| Answers | DeepInfra (default, `deepseek-ai/DeepSeek-V4-Flash-0731`, any DeepInfra chat model via `DEEPINFRA_MODEL`) or Claude `claude-opus-5-5` | Switch with `LLM_PROVIDER` or per request with `provider`. DeepInfra cites inline as [n]. Claude returns native citations and also looks at retrieved chart images |
 | Frontend | Next.js + Tailwind | Vercel-native, streaming UI |
 | Hosting | Vercel (frontend) + Render or Railway (backend, Docker) + Qdrant Cloud | Free or cheap tiers, all deploy from GitHub |
 
@@ -40,7 +40,7 @@ Question ─▶ Retrieve (hybrid + rerank) ─▶ Claude (streamed, with citatio
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env            # add ANTHROPIC_API_KEY (or run `ant auth login`)
+cp .env.example .env            # add DEEPINFRA_API_KEY; ANTHROPIC_API_KEY is optional (captions, Claude answers)
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 ```
 
@@ -76,7 +76,7 @@ REAL_EMBEDDINGS=1 pytest -q     # with the real FastEmbed model
 | GET | `/api/documents/{id}/chunks?type=text\|table\|image` | Inspect extracted chunks |
 | DELETE | `/api/documents/{id}` | Remove the document, its vectors and images |
 | GET | `/api/search?q=&mode=hybrid\|dense\|keyword` | Raw retrieval (debug, demo hybrid vs dense) |
-| POST | `/api/chat` | `{question, history?, doc_ids?, k?}` → SSE stream: `sources`, `text`, `citation`, `done` / `error` |
+| POST | `/api/chat` | `{question, history?, doc_ids?, k?, provider?: "deepinfra"\|"claude"}` → SSE stream: `sources`, `text`, `citation`, `done` / `error` |
 | GET | `/assets/{doc}/{file}` | Extracted images, used for figure citations |
 
 ## Notes

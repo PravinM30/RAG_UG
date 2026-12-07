@@ -19,7 +19,12 @@ class Settings(BaseSettings):
     qdrant_api_key: str | None = None
     qdrant_collection: str = "chunks_v2"
 
-    # Chat
+    # Chat: which LLM writes the answer from retrieved chunks
+    llm_provider: str = "deepinfra"    # deepinfra | claude
+    deepinfra_api_key: str | None = None
+    deepinfra_base_url: str = "https://api.deepinfra.com/v1/openai"
+    deepinfra_model: str = "deepseek-ai/DeepSeek-V4-Flash-0731"
+    deepinfra_max_tokens: int = 4000
     chat_effort: str = "medium"        # low | medium | high
     retrieval_k: int = 8
     max_images_per_answer: int = 3     # retrieved figures sent to Claude as real images
