@@ -3,6 +3,8 @@
 Upload large PDFs (and DOCX, PPTX, XLSX, CSV, TXT/MD, images) and ask questions about them.
 Answers cite the exact page, table or figure they came from.
 
+![DocChat screenshot](docs/screenshot.png)
+
 ## Architecture
 
 ```
@@ -30,11 +32,15 @@ Question ─▶ Retrieve (hybrid) ─▶ DeepInfra or Claude (streamed, with cit
 
 1. **Scaffold + ingestion pipeline** ✅
 2. **Retrieval + chat API** ✅ hybrid search (dense + BM25 with RRF fusion), `/api/chat` streaming Claude answers with native citations, retrieved charts sent to Claude as real images, follow-up questions
-3. **Frontend**: upload with progress, chat, citation previews with the source image or table
+3. **Frontend** ✅ Next.js app: private per-browser sessions, upload with live status, streamed chat, citation chips that open the source table or figure, DeepInfra/Claude switch, optional access code
 4. **Deploy**: Docker image on Render/Railway, Qdrant Cloud, Vercel, demo docs preloaded, rate limiting
 5. **Polish for the portfolio**: eval set with answer accuracy numbers, architecture diagram, demo video
 
-## Run the backend locally
+## Run locally
+
+Backend on :8000, frontend on :3000 (`cd frontend && npm install && npm run dev`, see [frontend/README.md](frontend/README.md)).
+
+### Backend
 
 ```bash
 cd backend
@@ -45,7 +51,11 @@ uvicorn app.main:app --reload   # http://localhost:8000/docs
 ```
 
 Without Claude credentials everything still works; images are indexed with their surrounding
-text instead of a caption. Or with Docker: `docker compose up --build`.
+text instead of a caption. Or run everything with Docker: `docker compose up --build`, then open http://localhost:3000.
+
+### Sharing with testers
+
+Each browser gets a private session (testers never see each other's files), capped at `MAX_DOCS_PER_SESSION`. Set `ACCESS_CODE` on the backend to make testers enter a code first, which keeps strangers from spending your API credits.
 
 ### Try it
 

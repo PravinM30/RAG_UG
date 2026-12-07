@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+:root { color-scheme: light; }
+body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+.cite-chip {
+  @apply mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-indigo-100 px-1
+         align-text-top text-[11px] font-semibold text-indigo-700 no-underline transition hover:bg-indigo-600 hover:text-white;
+}

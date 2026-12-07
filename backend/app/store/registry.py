@@ -12,8 +12,8 @@ def _path(doc_id: str):
     return get_settings().docs_dir / f"{doc_id}.json"
 
 
-def create(doc_id: str, filename: str, size: int) -> dict:
-    rec = {"id": doc_id, "filename": filename, "size": size, "status": "queued",
+def create(doc_id: str, filename: str, size: int, session: str = "public") -> dict:
+    rec = {"id": doc_id, "filename": filename, "size": size, "status": "queued", "session": session,
            "created_at": datetime.now(timezone.utc).isoformat()}
     _path(doc_id).write_text(json.dumps(rec))
     return rec

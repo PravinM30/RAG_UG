@@ -55,7 +55,7 @@ def source_card(n: int, hit: dict) -> dict:
     body = hit["text"].split("\n", 1)[-1]   # drop the "[file | p.N | heading]" prefix
     return {"n": n, "id": hit["id"], "doc_id": hit["doc_id"], "filename": hit["filename"], "page": hit["page"],
             "type": hit["type"], "heading": hit.get("heading"), "asset_url": hit.get("asset_url"),
-            "snippet": body[:400], "score": hit["score"]}
+            "snippet": body[:2000], "score": hit["score"]}
 
 
 def build_messages(req: ChatRequest, hits: list[dict]) -> list[dict]:
@@ -102,7 +102,9 @@ def get_client() -> anthropic.AsyncAnthropic:
 
 async def stream_answer(req: ChatRequest) -> AsyncIterator[str]:
     s = get_settings()
-    hits = get_store().search(retrieval_query(req), limit=req.k or s.retrieval_k, doc_ids=req.doc_ids)
+    # doc_ids is always the caller's own ready documents (set by the API); empty means none
+    hits = get_store().search(retrieval_query(req), limit=req.k or s.retrieval_k, doc_ids=req.doc_ids) \
+        if req.doc_ids else []
     sources = [source_card(n + 1, h) for n, h in enumerate(hits)]
     yield _sse("sources", sources)
 
