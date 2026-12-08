@@ -2,7 +2,7 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Source } from "@/lib/api";
+import { assetUrl, type Source } from "@/lib/api";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -63,6 +63,34 @@ export default function Message({ msg, onCite }: { msg: ChatMessage; onCite: (s:
             {linkCitations(msg.content, sources.length) + (msg.streaming ? " ▍" : "")}
           </ReactMarkdown>
         </div>
+
+        {!msg.streaming && (() => {
+          // show cited figures as images right in the answer (click to open the source panel)
+          const figs = sources.filter((s) => s.type === "image" && s.asset_url && (cited.size === 0 || cited.has(s.n)));
+          if (!figs.length) return null;
+          return (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {figs.slice(0, 4).map((s) => (
+                <button
+                  key={s.n}
+                  onClick={() => onCite(s)}
+                  className="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:border-indigo-300 hover:shadow-sm"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={assetUrl(s.asset_url)}
+                    alt={`Figure from ${s.filename}, page ${s.page}`}
+                    loading="lazy"
+                    className="max-h-80 w-full bg-white object-contain p-2"
+                  />
+                  <p className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-500">
+                    <span className="font-semibold text-indigo-600">[{s.n}]</span> {s.filename} · page {s.page}
+                  </p>
+                </button>
+              ))}
+            </div>
+          );
+        })()}
 
         {msg.error && <p className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{msg.error}</p>}
 

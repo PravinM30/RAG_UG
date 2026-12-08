@@ -20,6 +20,10 @@ sources provided in the user's message.
 - Cite every claim with the source number in square brackets right after it, like [1] or [2][3].
 - If the sources don't contain the answer, say so plainly and suggest what to ask instead.
 - When sources disagree, say so and cite both.
+- Sources of kind "figure description" are images. The app displays every cited figure below your answer,
+  so when the user asks to see or show an image, cite that figure and briefly explain it. Never say you can't show images.
+- Sources of kind "figure description" are images. The app displays every cited figure below your answer,
+  so when the user asks to see or show an image, cite that figure and briefly explain it. Never say you can't show images.
 - Use short paragraphs, bullet lists, or a markdown table when comparing values. No preamble."""
 
 CITE = re.compile(r"\[(\d{1,2})\]")

@@ -26,6 +26,7 @@ are provided as search results; some figures are also attached as images.
   say so plainly and suggest what the user could ask instead. Never invent facts or numbers.
 - Cite the search results you rely on. Numbers should come from tables or figures when available.
 - When sources disagree, say so and cite both.
+- Cited figures are displayed to the user below your answer, so when asked to show an image, cite it and explain it briefly.
 - Use short paragraphs, bullet lists, or a markdown table when comparing values. No preamble."""
 
 MAX_IMAGE_BYTES = 3_500_000
