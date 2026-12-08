@@ -70,6 +70,28 @@ docker compose -f docker-compose.prod.yml logs -f caddy   # watch the certificat
 
 The first build takes 5 to 10 minutes. Then open **https://rag.yourdomain.com**.
 
+## Already running Caddy for other sites?
+
+If `docker compose ... up` fails with **"port 80 is already in use"** and `ss -ltnp | grep :80` shows `caddy`,
+your server already has Caddy serving other websites. Keep it, and plug the app into it:
+
+```bash
+# 1. Tell compose to skip the bundled Caddy and publish the app on localhost ports 3100/8100
+echo "COMPOSE_FILE=docker-compose.prod.yml:deploy/docker-compose.host-caddy.yml" >> .env
+ss -ltn | grep -E ':(3100|8100) ' || echo "ports free"   # if taken, set FRONTEND_PORT / BACKEND_PORT in .env
+
+# 2. Start the app (the bundled Caddy container is removed)
+docker compose up -d --build --remove-orphans
+docker rm -f rag_ug-caddy-1 2>/dev/null || true
+
+# 3. Add a site block to your existing Caddy
+cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
+sed "s/rag.example.com/$(grep ^DOMAIN= .env | cut -d= -f2)/" deploy/Caddyfile.host-snippet >> /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+```
+
+With `COMPOSE_FILE` in `.env`, plain `docker compose ...` commands (and `./deploy/update.sh`) use the right files.
+
 ## Day-to-day
 
 | Task | Command (from the `RAG_UG` folder) |

@@ -1,0 +1,16 @@
+# Paste into /etc/caddy/Caddyfile (replace the domain), then: systemctl reload caddy
+rag.example.com {
+	request_body {
+		max_size 110MB
+	}
+	@backend path /api/* /assets/* /health /docs /openapi.json
+	handle @backend {
+		reverse_proxy 127.0.0.1:8100 {
+			flush_interval -1
+		}
+	}
+	handle {
+		encode gzip
+		reverse_proxy 127.0.0.1:3100
+	}
+}

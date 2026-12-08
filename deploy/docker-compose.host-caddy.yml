@@ -1,0 +1,10 @@
+# Use this when the server ALREADY runs Caddy (or nginx) for other sites.
+# It switches off the bundled Caddy and publishes the app on localhost-only ports
+# that your existing web server proxies to. See deploy/HOSTINGER_VPS.md, "Already running Caddy".
+services:
+  caddy:
+    profiles: ["bundled-caddy"]      # not started unless explicitly requested
+  frontend:
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3100}:3000"]
+  backend:
+    ports: ["127.0.0.1:${BACKEND_PORT:-8100}:8000"]
