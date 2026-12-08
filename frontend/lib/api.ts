@@ -35,7 +35,7 @@ export interface PublicConfig {
   max_docs_per_session: number;
   access_code_required: boolean;
   default_provider: Provider;
-  providers: Record<Provider, string>;
+  providers: Partial<Record<Provider, string>>;
 }
 
 export type Provider = "deepinfra" | "claude";

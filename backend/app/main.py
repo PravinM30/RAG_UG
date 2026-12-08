@@ -60,7 +60,9 @@ def public_config():
         "max_docs_per_session": settings.max_docs_per_session,
         "access_code_required": bool(settings.access_code),
         "default_provider": settings.llm_provider,
-        "providers": {"deepinfra": settings.deepinfra_model, "claude": settings.claude_model},
+        # only offer Claude in the UI when a key is configured
+        "providers": {"deepinfra": settings.deepinfra_model,
+                      **({"claude": settings.claude_model} if settings.anthropic_api_key else {})},
     }
 
 

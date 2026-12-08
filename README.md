@@ -9,7 +9,7 @@ Answers cite the exact page, table or figure they came from.
 
 ```
 Upload ─▶ Parse ─────────────▶ Caption images ─▶ Chunk ──────────▶ Embed ─▶ Qdrant
-          PyMuPDF: text,        Claude vision      element-aware      FastEmbed
+          PyMuPDF: text,        DeepInfra vision   element-aware      FastEmbed
           tables→markdown,      (charts, diagrams, text windows,      (local, free)
           images, scanned       scanned pages)     1 chunk per table
           pages→PNG                                or figure
@@ -21,7 +21,7 @@ Question ─▶ Retrieve (hybrid) ─▶ DeepInfra or Claude (streamed, with cit
 |---|---|---|
 | Backend | FastAPI (Python) | Best PDF/ML ecosystem, async background ingestion |
 | PDF parsing | PyMuPDF | Fast on 500+ page PDFs, built-in table detection, image extraction |
-| Image understanding | Claude (`claude-opus-5-5`) vision | Turns charts, diagrams and scanned pages into searchable text |
+| Image understanding | DeepInfra vision model (`Qwen/Qwen3-VL-235B-A22B-Instruct`), or Claude | Turns charts, diagrams and scanned pages into searchable text |
 | Embeddings | FastEmbed `bge-small-en-v1.5` | Runs on CPU, no API key or per-token cost |
 | Vector DB | Qdrant (embedded locally, Qdrant Cloud free tier in prod) | Filters by document, hybrid search later |
 | Answers | DeepInfra (default, `deepseek-ai/DeepSeek-V4-Flash-0731`, any DeepInfra chat model via `DEEPINFRA_MODEL`) or Claude `claude-opus-5-5` | Switch with `LLM_PROVIDER` or per request with `provider`. DeepInfra cites inline as [n]. Claude returns native citations and also looks at retrieved chart images |
@@ -55,12 +55,12 @@ Backend on :8000, frontend on :3000 (`cd frontend && npm install && npm run dev`
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env            # add DEEPINFRA_API_KEY; ANTHROPIC_API_KEY is optional (captions, Claude answers)
+cp .env.example .env            # add DEEPINFRA_API_KEY (answers + image descriptions); ANTHROPIC_API_KEY optional
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 ```
 
-Without Claude credentials everything still works; images are indexed with their surrounding
-text instead of a caption. Or run everything with Docker: `docker compose up --build`, then open http://localhost:3000.
+DeepInfra is the only key needed. Without it, uploads still work, but images are indexed by their
+surrounding text instead of a description, and chat can't answer. Or run everything with Docker: `docker compose up --build`, then open http://localhost:3000.
 
 ### Sharing with testers
 
@@ -101,4 +101,4 @@ REAL_EMBEDDINGS=1 pytest -q     # with the real FastEmbed model
 ## Notes
 
 - PyMuPDF is AGPL-licensed, fine for an open-source portfolio project. For closed-source use, swap in `pypdfium2` + `pdfplumber`.
-- Captioning cost scales with image count. Set `CAPTION_MODEL=claude-haiku-5-5` for a much cheaper bulk captioner, or `CAPTION_IMAGES=false` to skip it.
+- Captioning cost scales with image count. Pick a smaller `DEEPINFRA_VISION_MODEL` to cut cost, or set `CAPTION_IMAGES=false` to skip it. `CAPTION_PROVIDER=claude` switches captioning to Claude.

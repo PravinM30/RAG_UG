@@ -7,7 +7,7 @@ Caddy gets a free Let's Encrypt certificate automatically. Only ports 80 and 443
 
 - A Hostinger **KVM VPS with at least 4 GB RAM** (KVM 2 with 8 GB is comfortable for heavy PDFs). Choose the **Ubuntu 24.04 with Docker** template, or plain Ubuntu 24.04.
 - A domain or subdomain, e.g. `rag.yourdomain.com`
-- Your API keys: `DEEPINFRA_API_KEY` (required) and `ANTHROPIC_API_KEY` (optional: image/chart descriptions, Claude answers)
+- A **DeepInfra API key** (deepinfra.com → Dashboard → API keys). It powers both the answers and the image/chart descriptions, so it's the only key you need
 
 ## 1. Point your domain at the VPS
 
@@ -46,10 +46,19 @@ cp .env.example .env
 nano .env                       # DOMAIN=rag.yourdomain.com
 
 cp backend/.env.example backend/.env
-nano backend/.env               # DEEPINFRA_API_KEY=...  ANTHROPIC_API_KEY=...  ACCESS_CODE=pick-a-code
+nano backend/.env               # DEEPINFRA_API_KEY=...  ACCESS_CODE=pick-a-code
 ```
 
-Leave `QDRANT_URL`, `DATA_DIR` and `CORS_ORIGINS` as they are in `backend/.env`. The compose file sets them.
+The only lines you must fill in `backend/.env`:
+
+```ini
+DEEPINFRA_API_KEY=your-deepinfra-key
+ACCESS_CODE=pick-a-code-for-testers
+```
+
+The defaults already use DeepInfra for everything: `DEEPINFRA_MODEL` writes answers and
+`DEEPINFRA_VISION_MODEL` describes images, charts and scanned pages. Leave `ANTHROPIC_API_KEY` empty.
+Leave `QDRANT_URL`, `DATA_DIR` and `CORS_ORIGINS` as they are. The compose file sets them.
 
 ## 4. Start it
 
@@ -81,11 +90,14 @@ Containers restart on their own after a crash or a server reboot.
 | `MAX_DOCS_PER_SESSION` | 5 | Files per tester |
 | `MAX_UPLOAD_MB` | 100 | Largest file. Caddy caps request bodies at 110 MB, so raise both together (`deploy/Caddyfile`) |
 | `INGEST_CONCURRENCY` | 1 | PDFs processed at the same time. Raise to 2 on 8 GB+ |
-| `CAPTION_MODEL` | `claude-opus-5-5` | Use `claude-haiku-5-5` for much cheaper image descriptions |
+| `DEEPINFRA_MODEL` | `deepseek-ai/DeepSeek-V4-Flash-0731` | Model that writes answers. Any DeepInfra chat model works |
+| `DEEPINFRA_VISION_MODEL` | `Qwen/Qwen3-VL-235B-A22B-Instruct` | Model that describes images, charts and scanned pages. Any DeepInfra vision model works |
+| `CAPTION_IMAGES` | `true` | Set `false` to skip image descriptions (images are then found by their surrounding text only) |
 
 ## Troubleshooting
 
 - **Browser shows a certificate error or the site doesn't load:** DNS isn't pointing at the VPS yet, or port 80/443 is blocked. Check `docker compose -f docker-compose.prod.yml logs caddy`.
 - **"Can't reach the backend":** `docker compose -f docker-compose.prod.yml logs backend`. Usually a typo in `backend/.env`.
 - **Answers fail with a DeepInfra error:** check `DEEPINFRA_API_KEY` and that the account has credit.
+- **Images show "Surrounding text" instead of a description:** captioning failed or is off. Check `docker compose -f docker-compose.prod.yml logs backend | grep -i caption`.
 - **Server runs out of memory on huge PDFs:** keep `INGEST_CONCURRENCY=1`, add swap, or move to a bigger plan.

@@ -9,7 +9,8 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str | None = None
     claude_model: str = "claude-opus-5-5"
-    caption_model: str = "claude-opus-5-5"
+    caption_provider: str = "deepinfra"   # deepinfra | claude
+    caption_model: str = "claude-opus-5-5"  # used when caption_provider=claude
     caption_images: bool = True
     caption_concurrency: int = 4
 
@@ -25,6 +26,7 @@ class Settings(BaseSettings):
     deepinfra_base_url: str = "https://api.deepinfra.com/v1/openai"
     deepinfra_model: str = "deepseek-ai/DeepSeek-V4-Flash-0731"
     deepinfra_max_tokens: int = 4000
+    deepinfra_vision_model: str = "Qwen/Qwen3-VL-235B-A22B-Instruct"  # image captioning
     chat_effort: str = "medium"        # low | medium | high
     retrieval_k: int = 8
     max_images_per_answer: int = 3     # retrieved figures sent to Claude as real images

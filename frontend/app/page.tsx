@@ -121,7 +121,7 @@ export default function Home() {
         <div className="flex items-center gap-2 text-xs">
           <span className="hidden text-slate-500 sm:inline">Answer model</span>
           <div className="flex rounded-lg border border-slate-200 p-0.5">
-            {(["deepinfra", "claude"] as Provider[]).map((p) => (
+            {(["deepinfra", "claude"] as Provider[]).filter((p) => config?.providers[p]).map((p) => (
               <button
                 key={p}
                 onClick={() => setProvider(p)}

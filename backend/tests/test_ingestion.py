@@ -29,3 +29,34 @@ def test_keyword_search_exact_term(ingested):
 def test_doc_filter(ingested):
     from app.store.vectorstore import get_store
     assert get_store().search("revenue", doc_ids=["nope"]) == []
+
+
+def test_deepinfra_captioning(sample_pdf, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace as NS
+
+    import app.ingestion.captioner as cap
+    from app.config import get_settings
+    from app.ingestion.parsers import parse_file
+
+    s = get_settings()
+    monkeypatch.setattr(s, "caption_images", True)
+    monkeypatch.setattr(s, "caption_provider", "deepinfra")
+    monkeypatch.setattr(s, "deepinfra_api_key", "test")
+    sent = {}
+
+    class FakeOpenAI:
+        def __init__(self, **kw):
+            async def create(**req):
+                sent.update(req)
+                return NS(choices=[NS(message=NS(content="Bar chart: quarterly revenue 12, 18, 25, 31 (USD M)."))])
+            self.chat = NS(completions=NS(create=create))
+
+    monkeypatch.setattr(cap.openai, "AsyncOpenAI", FakeOpenAI)
+    els = parse_file(sample_pdf, s.assets_dir / "cap", "/assets/cap")
+    asyncio.run(cap.caption_images(els))
+    img = next(e for e in els if e.type == "image")
+    assert img.meta["caption_status"] == "ok" and "quarterly revenue" in img.content
+    assert sent["model"] == s.deepinfra_vision_model
+    part = sent["messages"][0]["content"][0]
+    assert part["type"] == "image_url" and part["image_url"]["url"].startswith("data:image/")
