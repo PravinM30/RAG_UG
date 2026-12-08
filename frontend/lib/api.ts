@@ -1,4 +1,5 @@
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// Empty string = same origin (production behind Caddy, which routes /api and /assets to the backend).
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 export type DocStatus = "queued" | "parsing" | "captioning" | "embedding" | "ready" | "failed";
 

@@ -1,0 +1,31 @@
+# One domain for everything. Caddy gets and renews the HTTPS certificate automatically.
+{$DOMAIN} {
+	request_body {
+		max_size 110MB
+	}
+
+	# API, extracted images and health check go to FastAPI
+	@backend path /api/* /assets/* /health /docs /openapi.json
+	handle @backend {
+		reverse_proxy backend:8000 {
+			flush_interval -1          # stream chat answers immediately (SSE)
+			transport http {
+				read_timeout 15m       # large uploads / long answers
+				write_timeout 15m
+			}
+		}
+	}
+
+	# Everything else is the Next.js app
+	handle {
+		encode zstd gzip
+		reverse_proxy frontend:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

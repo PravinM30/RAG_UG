@@ -2,6 +2,7 @@
 
 Providers: DeepInfra (open models, inline [n] citations, see app/deepinfra.py) or Claude
 (chunks sent as `search_result` blocks for native citations, figures sent as images)."""
+import asyncio
 import base64
 import json
 import logging
@@ -103,8 +104,8 @@ def get_client() -> anthropic.AsyncAnthropic:
 async def stream_answer(req: ChatRequest) -> AsyncIterator[str]:
     s = get_settings()
     # doc_ids is always the caller's own ready documents (set by the API); empty means none
-    hits = get_store().search(retrieval_query(req), limit=req.k or s.retrieval_k, doc_ids=req.doc_ids) \
-        if req.doc_ids else []
+    hits = await asyncio.to_thread(get_store().search, retrieval_query(req), req.k or s.retrieval_k,
+                                   req.doc_ids) if req.doc_ids else []
     sources = [source_card(n + 1, h) for n, h in enumerate(hits)]
     yield _sse("sources", sources)
 

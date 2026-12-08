@@ -1,0 +1,50 @@
+# Production stack for a single VPS (e.g. Hostinger KVM):
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+# Only Caddy is exposed (ports 80/443). Qdrant, backend and frontend stay on the private network.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [frontend, backend]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ""          # same domain: Caddy routes /api to the backend
+    restart: unless-stopped
+    depends_on: [backend]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      DATA_DIR: /data
+      CORS_ORIGINS: https://${DOMAIN}
+    volumes: [app_data:/data]
+    depends_on: [qdrant]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    volumes: [qdrant_data:/qdrant/storage]
+
+volumes:
+  caddy_data:
+  caddy_config:
+  app_data:
+  qdrant_data:

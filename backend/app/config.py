@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     max_upload_mb: int = 100
     max_docs_per_session: int = 5
+    ingest_concurrency: int = 1        # documents processed at the same time
     access_code: str | None = None     # set to require a code from testers
     cors_origins: str = "http://localhost:3000"
 

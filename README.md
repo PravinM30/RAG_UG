@@ -26,15 +26,24 @@ Question ─▶ Retrieve (hybrid) ─▶ DeepInfra or Claude (streamed, with cit
 | Vector DB | Qdrant (embedded locally, Qdrant Cloud free tier in prod) | Filters by document, hybrid search later |
 | Answers | DeepInfra (default, `deepseek-ai/DeepSeek-V4-Flash-0731`, any DeepInfra chat model via `DEEPINFRA_MODEL`) or Claude `claude-opus-5-5` | Switch with `LLM_PROVIDER` or per request with `provider`. DeepInfra cites inline as [n]. Claude returns native citations and also looks at retrieved chart images |
 | Frontend | Next.js + Tailwind | Vercel-native, streaming UI |
-| Hosting | Vercel (frontend) + Render or Railway (backend, Docker) + Qdrant Cloud | Free or cheap tiers, all deploy from GitHub |
+| Hosting | One VPS with Docker Compose + Caddy ([guide](deploy/HOSTINGER_VPS.md)), or Vercel + Render + Qdrant Cloud | Everything on one box with automatic HTTPS, or managed free tiers |
 
 ## Roadmap
 
 1. **Scaffold + ingestion pipeline** ✅
 2. **Retrieval + chat API** ✅ hybrid search (dense + BM25 with RRF fusion), `/api/chat` streaming Claude answers with native citations, retrieved charts sent to Claude as real images, follow-up questions
 3. **Frontend** ✅ Next.js app: private per-browser sessions, upload with live status, streamed chat, citation chips that open the source table or figure, DeepInfra/Claude switch, optional access code
-4. **Deploy**: Docker image on Render/Railway, Qdrant Cloud, Vercel, demo docs preloaded, rate limiting
+4. **Deploy** ✅ single-VPS stack (`docker-compose.prod.yml`: Caddy auto-HTTPS + frontend + backend + Qdrant), see [deploy/HOSTINGER_VPS.md](deploy/HOSTINGER_VPS.md). Vercel + Render + Qdrant Cloud also works
 5. **Polish for the portfolio**: eval set with answer accuracy numbers, architecture diagram, demo video
+
+## Deploy to a VPS
+
+```bash
+cp .env.example .env && cp backend/.env.example backend/.env   # set DOMAIN and API keys
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+Full step-by-step guide (DNS, firewall, swap, updates, backups): [deploy/HOSTINGER_VPS.md](deploy/HOSTINGER_VPS.md).
 
 ## Run locally
 
